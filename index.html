@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPI QR Code Payment - Secure Signed Payments</title>
+    
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 25px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #4CAF50, #2196F3, #9C27B0);
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 32px;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        
+        .upi-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #34a853, #0d9d58);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(52, 168, 83, 0.3);
+        }
+        
+        .amount-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 25px 0;
+            text-align: center;
+        }
+        
+        .amount-section label {
+            display: block;
+            margin-bottom: 12px;
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: 18px;
+        }
+        
+        .amount-input-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .currency-symbol {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 24px;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+        
+        #amount {
+            width: 200px;
+            padding: 16px 20px 16px 50px;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            font-size: 22px;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.3s;
+            background: white;
+        }
+        
+        #amount:focus {
+            outline: none;
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
+        }
+        
+        .generate-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 18px 45px;
+            background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 25px 0;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 25px rgba(76, 175, 80, 0.4);
+        }
+        
+        .generate-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(76, 175, 80, 0.5);
+        }
+        
+        .generate-btn:active {
+            transform: translateY(-2px);
+        }
+        
+        .generate-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .loading {
+            display: none;
+            margin: 20px 0;
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 10px;
+            color: #1976d2;
+            font-weight: 600;
+        }
+        
+        .loading i {
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        #qrcode-container {
+            margin: 30px auto;
+            width: 260px;
+            height: 260px;
+            display: block;
+            border: 15px solid white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            background: white;
+            padding: 10px;
+        }
+        
+        .qrcode-placeholder {
+            width: 260px;
+            height: 260px;
+            margin: 30px auto;
+            background: #f5f5f5;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #999;
+        }
+        
+        .qrcode-placeholder i {
+            font-size: 60px;
+            margin-bottom: 20px;
+            color: #ddd;
+        }
+        
+        #upi-link-container {
+            margin: 25px 0;
+        }
+        
+        .pay-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 18px 45px;
+            background: linear-gradient(135deg, #2196F3 0%, #0d47a1 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 15px 0;
+            transition: all 0.3s;
+            box-shadow: 0 10px 25px rgba(33, 150, 243, 0.4);
+        }
+        
+        .pay-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(33, 150, 243, 0.5);
+        }
+        
+        .pay-button i {
+            font-size: 20px;
+        }
+        
+        .details-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            text-align: left;
+        }
+        
+        .details-card h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .detail-item {
+            margin: 12px 0;
+            display: flex;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        .detail-label {
+            color: #7f8c8d;
+            font-weight: 500;
+        }
+        
+        .detail-value {
+            color: #2c3e50;
+            font-weight: 600;
+            word-break: break-all;
+            max-width: 60%;
+            text-align: right;
+        }
+        
+        .error-container {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: left;
+            display: none;
+        }
+        
+        .error-container h4 {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .instructions {
+            background: #e8f5e9;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 30px;
+            text-align: left;
+        }
+        
+        .instructions h3 {
+            color: #2e7d32;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .instructions ol {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin: 10px 0;
+            line-height: 1.6;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            color: #95a5a6;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+            
+            h1 {
+                font-size: 26px;
+            }
+            
+            #amount {
+                width: 180px;
+                font-size: 20px;
+            }
+            
+            .generate-btn, .pay-button {
+                width: 100%;
+                padding: 16px;
+            }
+            
+            #qrcode-container, .qrcode-placeholder {
+                width: 220px;
+                height: 220px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1><i class="fas fa-qrcode"></i> UPI QR Code Payment</h1>
+        <p class="subtitle">Generate secure signed UPI payment links with QR codes. Compatible with GPay, PhonePe, Paytm and all UPI apps.</p>
+        
+        <div class="upi-badge">
+            <i class="fas fa-shield-alt"></i> Secure Signed Payments
+        </div>
+        
+        <div class="amount-section">
+            <label for="amount"><i class="fas fa-rupee-sign"></i> Enter Payment Amount</label>
+            <div class="amount-input-wrapper">
+                <span class="currency-symbol">₹</span>
+                <input type="number" id="amount" value="10.00" min="1" max="100000" step="0.01" placeholder="0.00">
+            </div>
+            <p style="margin-top: 10px; color: #7f8c8d; font-size: 14px;">Min: ₹1 | Max: ₹1,00,000</p>
+        </div>
+        
+        <button class="generate-btn" onclick="generatePayment()" id="generateBtn">
+            <i class="fas fa-bolt"></i> Generate Payment Link
+        </button>
+        
+        <div class="loading" id="loading">
+            <i class="fas fa-spinner"></i> Generating secure payment link...
+        </div>
+        
+        <div id="qrcode-container" class="qrcode-placeholder">
+            <i class="fas fa-qrcode"></i>
+            <p>QR Code will appear here</p>
+        </div>
+        
+        <div id="upi-link-container"></div>
+        
+        <div class="error-container" id="errorContainer">
+            <h4><i class="fas fa-exclamation-triangle"></i> Error</h4>
+            <div id="errorMessage"></div>
+        </div>
+        
+        <div class="details-card" id="detailsCard" style="display: none;">
+            <h3><i class="fas fa-info-circle"></i> Payment Details</h3>
+            <div class="detail-item">
+                <span class="detail-label">Payee Name:</span>
+                <span class="detail-value" id="detailName">RAMESH MILK STORE</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">UPI ID:</span>
+                <span class="detail-value" id="detailVPA">12190639758@okbizaxis</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Amount:</span>
+                <span class="detail-value" id="detailAmount">₹10.00</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Status:</span>
+                <span class="detail-value" id="detailStatus" style="color: #4CAF50;">Ready to pay</span>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h3><i class="fas fa-graduation-cap"></i> How to Use</h3>
+            <ol>
+                <li>Enter the payment amount above</li>
+                <li>Click "Generate Payment Link"</li>
+                <li>Scan the QR code with any UPI app</li>
+                <li>Or click the "Pay Now" button to open directly in GPay/PhonePe</li>
+                <li>Complete the payment in your UPI app</li>
+            </ol>
+        </div>
+        
+        <div class="footer">
+            <p><i class="fas fa-server"></i> Backend: <span id="backendStatus">Not connected</span></p>
+            <p><i class="fas fa-lock"></i> All payments are secured with digital signatures</p>
+        </div>
+    </div>
+
+    <script>
+        // Backend URL - Change this if your backend is on a different port
+        const BACKEND_URL = 'http://localhost:3000';
+        
+        // DOM Elements
+        const amountInput = document.getElementById('amount');
+        const generateBtn = document.getElementById('generateBtn');
+        const loading = document.getElementById('loading');
+        const qrcodeContainer = document.getElementById('qrcode-container');
+        const upiLinkContainer = document.getElementById('upi-link-container');
+        const errorContainer = document.getElementById('errorContainer');
+        const errorMessage = document.getElementById('errorMessage');
+        const detailsCard = document.getElementById('detailsCard');
+        const backendStatus = document.getElementById('backendStatus');
+        
+        // Update amount in real-time
+        amountInput.addEventListener('input', function(e) {
+            const amount = e.target.value || '10.00';
+            // Update details if they're visible
+            if (detailsCard.style.display === 'block') {
+                document.getElementById('detailAmount').textContent = `₹${amount}`;
+            }
+        });
+        
+        // Test backend connection on page load
+        window.addEventListener('load', async function() {
+            try {
+                const response = await fetch(`${BACKEND_URL}/health`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    backendStatus.textContent = 'Connected';
+                    backendStatus.style.color = '#4CAF50';
+                    console.log('✅ Backend connection successful');
+                } else {
+                    backendStatus.textContent = 'Error connecting';
+                    backendStatus.style.color = '#f44336';
+                    console.warn('⚠️ Backend responded with non-OK status');
+                }
+            } catch (error) {
+                backendStatus.textContent = 'Not connected';
+                backendStatus.style.color = '#f44336';
+                console.error('❌ Backend connection failed:', error);
+                
+                // Show helpful error
+                showError(`
+                    <p>Cannot connect to backend server at <code>${BACKEND_URL}</code></p>
+                    <p>Please ensure:</p>
+                    <ol>
+                        <li>Backend server is running (check terminal)</li>
+                        <li>You're using the correct URL: <code>${BACKEND_URL}</code></li>
+                        <li>No firewall is blocking port 3000</li>
+                    </ol>
+                    <p><strong>To start backend:</strong> Open terminal, navigate to <code>backend</code> folder, run <code>npm start</code></p>
+                `);
+            }
+        });
+        
+        // Main function to generate payment
+        async function generatePayment() {
+            // Get and validate amount
+            const amount = amountInput.value || '10.00';
+            const amountNum = parseFloat(amount);
+            
+            if (isNaN(amountNum) || amountNum <= 0) {
+                showError('Please enter a valid positive amount.');
+                return;
+            }
+            
+            if (amountNum > 100000) {
+                showError('Maximum amount is ₹1,00,000. Please enter a smaller amount.');
+                return;
+            }
+            
+            // Format amount to 2 decimal places
+            const formattedAmount = amountNum.toFixed(2);
+            
+            // Clear previous
+            clearPrevious();
+            
+            // Show loading
+            showLoading(true);
+            
+            try {
+                console.log(`📤 Requesting UPI link for ₹${formattedAmount}...`);
+                
+                // Fetch signed UPI link from backend
+                const response = await fetch(`${BACKEND_URL}/generate-upi-link?amount=${formattedAmount}`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || `Server responded with status ${response.status}`);
+                }
+                
+                if (!data.success) {
+                    throw new Error(data.error || 'Failed to generate payment link');
+                }
+                
+                console.log('✅ UPI link received:', data.upiLink.substring(0, 80) + '...');
+                
+                // Generate QR Code
+                generateQRCode(data.upiLink);
+                
+                // Generate Clickable Payment Link
+                createPaymentLink(data.upiLink, formattedAmount, data);
+                
+                // Show details
+                showPaymentDetails(data, formattedAmount);
+                
+                // Hide error if previously shown
+                hideError();
+                
+                console.log('🎉 Payment link generated successfully!');
+                
+            } catch (error) {
+                console.error('❌ Error generating payment:', error);
+                showError(`
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p>Possible issues:</p>
+                    <ul>
+                        <li>Backend server is not running</li>
+                        <li>CORS policy blocking the request</li>
+                        <li>Network connectivity issue</li>
+                    </ul>
+                    <p>Check browser console (F12) for more details.</p>
+                `);
+            } finally {
+                // Hide loading
+                showLoading(false);
+            }
+        }
+        
+// Generate QR Code with error handling
+function generateQRCode(upiLink) {
+    // Clear previous QR code
+    qrcodeContainer.innerHTML = '';
+    qrcodeContainer.classList.remove('qrcode-placeholder');
+    
+    console.log('📏 UPI Link length:', upiLink.length, 'characters');
+    
+    // Validate URL length for QR code
+    if (upiLink.length > 1000) {
+        console.warn('⚠️ UPI link is very long, shortening...');
+        // Create a shorter version for QR code
+        const shorterLink = upiLink.substring(0, 500);
+    }
+    
+    try {
+        // Generate new QR code with optimal settings
+        new QRCode(qrcodeContainer, {
+            text: upiLink,
+            width: 200,  // Smaller
+            height: 200, // Smaller
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M, // Medium error correction (not High)
+            useSVG: false // Use canvas instead of SVG
+        });
+        
+        console.log('✅ QR Code generated successfully');
+    } catch (error) {
+        console.error('❌ QR Code generation failed:', error);
+        
+        // Fallback: Show UPI ID as text
+        qrcodeContainer.innerHTML = `
+            <div style="padding: 20px; text-align: center;">
+                <div style="color: #f44336; font-size: 40px; margin-bottom: 20px;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <p style="color: #f44336; font-weight: bold;">QR Code Error</p>
+                <p style="margin-top: 10px; font-size: 12px;">UPI ID:</p>
+                <p style="background: #f5f5f5; padding: 10px; border-radius: 5px; font-family: monospace; word-break: break-all;">
+                    ${upiLink.substring(0, 100)}...
+                </p>
+                <p style="margin-top: 15px; font-size: 12px; color: #666;">
+                    Please use the "Pay Now" button instead
+                </p>
+            </div>
+        `;
+    }
+}        
+        // Create clickable payment link
+        function createPaymentLink(upiLink, amount, data) {
+            upiLinkContainer.innerHTML = `
+                <a href="${upiLink}" class="pay-button" target="_blank">
+                    <i class="fas fa-external-link-alt"></i> Pay ₹${amount} Now
+                </a>
+                <p style="margin-top: 10px; color: #666; font-size: 14px;">
+                    <i class="fas fa-mobile-alt"></i> Click to open in GPay/PhonePe/Paytm
+                </p>
+                <p style="margin-top: 5px; color: #999; font-size: 12px;">
+                    <i class="fas fa-info-circle"></i> Or scan the QR code above
+                </p>
+            `;
+        }
+        
+        // Show payment details
+        function showPaymentDetails(data, amount) {
+            document.getElementById('detailName').textContent = data.name || 'RAMESH MILK STORE';
+            document.getElementById('detailVPA').textContent = data.vpa || '12190639758@okbizaxis';
+            document.getElementById('detailAmount').textContent = `₹${amount}`;
+            document.getElementById('detailStatus').innerHTML = '<i class="fas fa-check-circle"></i> Ready to pay';
+            document.getElementById('detailStatus').style.color = '#4CAF50';
+            
+            detailsCard.style.display = 'block';
+        }
+        
+        // Show loading state
+        function showLoading(isLoading) {
+            if (isLoading) {
+                loading.style.display = 'block';
+                generateBtn.disabled = true;
+                generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            } else {
+                loading.style.display = 'none';
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = '<i class="fas fa-bolt"></i> Generate Payment Link';
+            }
+        }
+        
+        // Show error message
+        function showError(message) {
+            errorMessage.innerHTML = message;
+            errorContainer.style.display = 'block';
+            
+            // Reset QR code to placeholder
+            qrcodeContainer.innerHTML = `
+                <i class="fas fa-qrcode"></i>
+                <p>QR Code will appear here</p>
+            `;
+            qrcodeContainer.classList.add('qrcode-placeholder');
+            
+            // Clear payment link
+            upiLinkContainer.innerHTML = '';
+            
+            // Hide details card
+            detailsCard.style.display = 'none';
+        }
+        
+        // Hide error message
+        function hideError() {
+            errorContainer.style.display = 'none';
+        }
+        
+        // Clear previous results
+        function clearPrevious() {
+            qrcodeContainer.innerHTML = '';
+            upiLinkContainer.innerHTML = '';
+            hideError();
+        }
+        
+        // Auto-generate payment on page load (optional)
+        // Uncomment the line below if you want to auto-generate on page load
+        // window.addEventListener('load', generatePayment);
+        
+        // Add keyboard shortcut (Enter key to generate)
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter' && document.activeElement === amountInput) {
+                generatePayment();
+            }
+        });
+    </script>
+
+</body>
+</html>
